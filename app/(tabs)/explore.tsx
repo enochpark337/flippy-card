@@ -1,112 +1,86 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as MailComposer from "expo-mail-composer";
+import { t } from "../../lib/i18n";
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+const CONTACT_EMAIL = "feedback@enowiz.com";
 
-export default function TabTwoScreen() {
+const C = { paper: "#FBF6EC", ink: "#211D1A", soft: "#6A6056", faint: "#9A8F80", accent: "#D14528", line: "#E5DCCB" };
+
+export default function AboutScreen() {
+  const emailUs = async () => {
+    const available = await MailComposer.isAvailableAsync();
+    if (!available) { Alert.alert(t.mailErrorTitle, t.mailErrorBody); return; }
+    await MailComposer.composeAsync({
+      recipients: [CONTACT_EMAIL],
+      subject: "Flippy Card — Contact",
+    });
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.content}>
+        {/* ① 앱 소개 */}
+        <View style={styles.hero}>
+          <View style={styles.aceCard}>
+            <View style={styles.aceCornerTL}>
+              <Text style={styles.aceCornerLetter}>A</Text>
+              <Text style={styles.aceCornerSuit}>♥</Text>
+            </View>
+            <Text style={styles.acePip}>♥</Text>
+            <View style={styles.aceCornerBR}>
+              <Text style={styles.aceCornerLetter}>A</Text>
+              <Text style={styles.aceCornerSuit}>♥</Text>
+            </View>
+          </View>         
+          <Text style={styles.sub}>{t.aboutSub}</Text>
+        </View>
+
+        {/* ② 내 데이터 */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>🔒 {t.aboutDataTitle}</Text>
+          <Text style={styles.cardBody}>{t.aboutDataBody}</Text>
+        </View>
+
+        {/* ③ 문의 */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>✉️ {t.aboutContactTitle}</Text>
+          <Text style={styles.cardBody}>{t.aboutContactBody}</Text>
+          <Pressable style={styles.emailBtn} onPress={emailUs}>
+            <Text style={styles.emailBtnText}>{t.aboutEmailBtn}</Text>
+          </Pressable>
+          <Text style={styles.email}>{CONTACT_EMAIL}</Text>
+        </View>
+
+        <View style={{ flex: 1 }} />
+        <Text style={styles.version}>{t.aboutVersion}</Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  screen: { flex: 1, backgroundColor: C.paper },
+  content: { flex: 1, padding: 24 },
+  hero: { alignItems: "center", paddingTop: 24, paddingBottom: 28 },
+  logo: { fontSize: 56 },
+  brand: { fontSize: 30, fontWeight: "700", color: C.ink, marginTop: 10 },
+  sub: { fontSize: 14, color: C.soft, marginTop: 6, textAlign: "center" },
+  card: { backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 18, marginBottom: 14 },
+  cardTitle: { fontSize: 16, fontWeight: "700", color: C.ink, marginBottom: 8 },
+  cardBody: { fontSize: 14, color: C.soft, lineHeight: 21 },
+  emailBtn: { backgroundColor: C.accent, paddingVertical: 12, borderRadius: 12, alignItems: "center", marginTop: 14 },
+  emailBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  email: { fontSize: 13, color: C.faint, textAlign: "center", marginTop: 10 },
+  version: { fontSize: 12, color: C.faint, textAlign: "center", paddingBottom: 8 },
+  aceCard: {
+    width: 64, height: 88, borderRadius: 10, backgroundColor: "#fff",
+    borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3,
   },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  aceCornerTL: { position: "absolute", top: 5, left: 7, alignItems: "center" },
+  aceCornerBR: { position: "absolute", bottom: 5, right: 7, alignItems: "center", transform: [{ rotate: "180deg" }] },
+  aceCornerLetter: { fontSize: 13, fontWeight: "800", color: "#D14528", lineHeight: 14 },
+  aceCornerSuit: { fontSize: 10, color: "#D14528", lineHeight: 11 },
+  acePip: { fontSize: 21, color: "#D14528" },
 });

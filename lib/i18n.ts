@@ -2,6 +2,7 @@
 import { getLocales } from "expo-localization";
 
 const en = {
+  refresh: "Refresh",
   tagline: "Flashcards powered by Google Sheets",
   logout: "Log out",
   decks: "Decks",
@@ -66,9 +67,21 @@ const en = {
   mailErrorTitle: "Can't open mail",
   mailErrorBody: "No mail app is set up. You can email us directly at enochpark337@gmail.com",
   close: "Close",
-  sortShortAdded: "Added", sortShortRecent: "Recent", sortShortAz: "A→Z", sortShortZa: "Z→A", sortShortShuffle: "Shuffle",};
+  sortShortAdded: "Added", sortShortRecent: "Recent", sortShortAz: "A→Z", sortShortZa: "Z→A", sortShortShuffle: "Shuffle",
+  // About 탭
+  aboutTab: "About",
+  aboutSub: "Flashcards powered by your own Google Sheet",
+  aboutDataTitle: "Your data, your Drive",
+  aboutDataBody: "Every deck and card is saved in a “FlippyCard Stack” spreadsheet in your own Google Drive. Nothing is stored on our servers — you can view, edit, or export your data anytime.",
+  aboutContactTitle: "Contact",
+  aboutContactBody: "Questions or ideas? We'd love to hear from you.",
+  aboutEmailBtn: "Email us",
+  aboutVersion: "Version 1.0.0",
+
+};
 
 const ko: typeof en = {
+  refresh: "새로고침",
   tagline: "구글 시트로 만드는 플래시카드",
   logout: "로그아웃",
   decks: "Decks",
@@ -129,6 +142,15 @@ const ko: typeof en = {
   mailErrorBody: "설정된 메일 앱이 없어요. enochpark337@gmail.com 으로 직접 보내주셔도 됩니다.",
   close: "닫기",
   sortShortAdded: "추가순", sortShortRecent: "최신순", sortShortAz: "A→Z", sortShortZa: "Z→A", sortShortShuffle: "무작위",
+  // About 탭
+  aboutTab: "정보",
+  aboutSub: "내 구글 시트로 만드는 플래시카드",
+  aboutDataTitle: "내 데이터, 내 드라이브",
+  aboutDataBody: "모든 덱과 카드는 내 구글 드라이브의 “FlippyCard Stack” 시트에 저장돼요. 우리 서버에는 아무것도 저장되지 않으며, 언제든 직접 보고 수정하고 내보낼 수 있어요.",
+  aboutContactTitle: "문의",
+  aboutContactBody: "궁금한 점이나 아이디어가 있으면 알려주세요.",
+  aboutEmailBtn: "이메일 보내기",
+  aboutVersion: "버전 1.0.0",
 };
 
 const dict = { en, ko };

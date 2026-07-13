@@ -1,26 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, Pressable, FlatList,
   TextInput, Modal, Alert, ActivityIndicator, ScrollView,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, BackHandler,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GoogleSignin, GoogleSigninButton } from "@react-native-google-signin/google-signin";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import * as MailComposer from "expo-mail-composer";
 import { Sheets, type DeckWithCount, type Card, type Deck } from "../../lib/sheets";
 import { t } from "../../lib/i18n";
-
 GoogleSignin.configure({
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   scopes: ["https://www.googleapis.com/auth/drive.file"],
   offlineAccess: true,
 });
-
 const FEEDBACK_EMAIL = "feedback@enowiz.com";
-
 const C = { paper: "#FBF6EC", ink: "#211D1A", soft: "#6A6056", faint: "#9A8F80", accent: "#D14528", line: "#E5DCCB", green: "#2F9E5B" };
-
 type SortKey = "added" | "recent" | "az" | "za" | "shuffle";
 const SORT_LABELS: Record<SortKey, string> = {
   added: t.sortAdded, recent: t.sortRecent, az: t.sortAz, za: t.sortZa, shuffle: t.sortShuffle,
@@ -28,7 +24,6 @@ const SORT_LABELS: Record<SortKey, string> = {
 const SORT_SHORT: Record<SortKey, string> = {
   added: t.sortShortAdded, recent: t.sortShortRecent, az: t.sortShortAz, za: t.sortShortZa, shuffle: t.sortShortShuffle,
 };
-
 function sortCards(cards: Card[], key: SortKey, seed: number): Card[] {
   const arr = [...cards];
   switch (key) {
@@ -47,7 +42,6 @@ function sortCards(cards: Card[], key: SortKey, seed: number): Card[] {
     }
   }
 }
-
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [user, setUser] = useState<any>(null);
@@ -59,29 +53,23 @@ export default function HomeScreen() {
   const [sortKey, setSortKey] = useState<SortKey>("added");
   const [sortSeed, setSortSeed] = useState(1);
   const [sortModal, setSortModal] = useState(false);
-
   const visibleCards = sortCards(cards, sortKey, sortSeed);
-
   const pickSort = (k: SortKey) => {
     setSortKey(k);
     if (k === "shuffle") setSortSeed(Date.now() % 233280);
     setSortModal(false);
   };
-
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-
   const [deckModal, setDeckModal] = useState(false);
   const [deckName, setDeckName] = useState("");
   const [cardModal, setCardModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
-
   // 매뉴얼 + 피드백
   const [manualModal, setManualModal] = useState(false);
   const [feedback, setFeedback] = useState("");
-
   const signIn = async () => {
     try {
       await GoogleSignin.hasPlayServices();
@@ -92,9 +80,40 @@ export default function HomeScreen() {
     }
   };
   const signOut = async () => { await GoogleSignin.signOut(); setUser(null); };
-
   const loadDecks = async () => { setDecks(await Sheets.listDecks()); };
   useEffect(() => { if (user) loadDecks(); }, [user]);
+
+// 현재 화면에 맞게 드라이브에서 최신 데이터 다시 불러오기
+const refresh = async () => {
+  setLoading(true);
+  try {
+    if (view === "cards" && deck) {
+      setCards(await Sheets.listCards(deck.id));
+    }
+    await loadDecks(); // 덱 개수/목록도 갱신
+  } catch (e: any) {
+    Alert.alert(t.loginError, e?.message ?? String(e));
+  } finally {
+    setLoading(false);
+  }
+};
+
+  // 안드로이드 하드웨어 back 버튼 처리 (Home 탭 포커스 시에만)
+  useFocusEffect(
+    useCallback(() => {
+      const onBack = () => {
+        if (manualModal) { setManualModal(false); return true; }
+        if (cardModal) { setCardModal(false); return true; }
+        if (deckModal) { setDeckModal(false); return true; }
+        if (sortModal) { setSortModal(false); return true; }
+        if (selecting) { exitSelect(); return true; }
+        if (view === "cards") { setView("decks"); return true; }
+        return false; // 덱 목록(최상위) → 기본 동작(앱 종료)
+      };
+      const sub = BackHandler.addEventListener("hardwareBackPress", onBack);
+      return () => sub.remove();
+    }, [manualModal, cardModal, deckModal, sortModal, selecting, view])
+  );
 
   const exitSelect = () => { setSelecting(false); setSelected(new Set()); };
   const enterSelect = (id: string) => { setSelecting(true); setSelected(new Set([id])); };
@@ -105,19 +124,16 @@ export default function HomeScreen() {
       return next;
     });
   };
-
   const openDeck = async (d: Deck) => {
     setDeck(d); setLoading(true); setView("cards");
     setCards(await Sheets.listCards(d.id)); setLoading(false);
   };
-
   const createDeck = async () => {
     if (!deckName.trim()) return;
     const d = await Sheets.createDeck(deckName);
     setDeckName(""); setDeckModal(false);
     await loadDecks(); openDeck(d);
   };
-
   const openAddCard = () => { setEditingId(null); setFront(""); setBack(""); setCardModal(true); };
   const openEditCard = (c: Card) => { setEditingId(c.id); setFront(c.front); setBack(c.back); setCardModal(true); };
   const saveCard = async () => {
@@ -128,7 +144,6 @@ export default function HomeScreen() {
     setCardModal(false);
     setCards(await Sheets.listCards(deck.id)); loadDecks();
   };
-
   const deleteSelected = () => {
     const n = selected.size;
     if (!n) return;
@@ -156,7 +171,6 @@ export default function HomeScreen() {
       ]
     );
   };
-
   // ── 피드백 메일 보내기 ──
   const sendFeedback = async () => {
     if (!feedback.trim()) { Alert.alert(t.feedbackEmptyl); return; }
@@ -170,7 +184,6 @@ export default function HomeScreen() {
     setFeedback("");
     setManualModal(false);
   };
-
   if (!user) {
     return (
       <SafeAreaView style={styles.center}>
@@ -181,20 +194,17 @@ export default function HomeScreen() {
       </SafeAreaView>
     );
   }
-
   const Check = ({ on }: { on: boolean }) => (
     <View style={[styles.check, on && styles.checkOn]}>
       {on && <Text style={styles.checkMark}>✓</Text>}
     </View>
   );
-
   const ManualItem = ({ title, body }: { title: string; body: string }) => (
     <View style={styles.mItem}>
       <Text style={styles.mItemTitle}>{title}</Text>
       <Text style={styles.mItemBody}>{body}</Text>
     </View>
   );
-
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topbar}>
@@ -212,12 +222,12 @@ export default function HomeScreen() {
               <Text style={styles.logo}>Flippy Card</Text>
             )}
             <View style={{ flex: 1 }} />
-            <Pressable onPress={() => setManualModal(true)} hitSlop={10}><Text style={styles.manualBtn}>{t.manual}</Text></Pressable>
+            <Pressable onPress={refresh} hitSlop={10} disabled={loading}><Text style={styles.manualBtn}>⟳ {t.refresh}</Text></Pressable>
+            <Pressable onPress={() => setManualModal(true)} hitSlop={10} style={{ marginLeft: 16 }}><Text style={styles.manualBtn}>{t.manual}</Text></Pressable>
             <Pressable onPress={signOut} hitSlop={10} style={{ marginLeft: 16 }}><Text style={styles.signout}>{t.logout}</Text></Pressable>
           </>
         )}
       </View>
-
       {view === "decks" ? (
         <FlatList
           data={decks}
@@ -295,7 +305,6 @@ export default function HomeScreen() {
           )}
         </>
       )}
-
       {selecting && (
         <View style={styles.deleteBar}>
           <Pressable
@@ -307,7 +316,6 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       )}
-
       <Modal visible={deckModal} transparent animationType="fade" onRequestClose={() => setDeckModal(false)}>
         <View style={styles.overlay}>
           <View style={styles.modal}>
@@ -321,7 +329,6 @@ export default function HomeScreen() {
           </View>
         </View>
       </Modal>
-
       <Modal visible={sortModal} transparent animationType="fade" onRequestClose={() => setSortModal(false)}>
         <Pressable style={styles.overlay} onPress={() => setSortModal(false)}>
           <View style={styles.sheet}>
@@ -335,7 +342,6 @@ export default function HomeScreen() {
           </View>
         </Pressable>
       </Modal>
-
       <Modal visible={cardModal} transparent animationType="fade" onRequestClose={() => setCardModal(false)}>
         <View style={styles.overlay}>
           <View style={styles.modal}>
@@ -353,7 +359,6 @@ export default function HomeScreen() {
           </View>
         </View>
       </Modal>
-
       {/* 매뉴얼 + 피드백 모달 */}
       <Modal visible={manualModal} transparent animationType="slide" onRequestClose={() => setManualModal(false)}>
         <KeyboardAvoidingView
@@ -376,7 +381,6 @@ export default function HomeScreen() {
               <ManualItem title={t.m4Title} body={t.m4Body} />
               <ManualItem title={t.m5Title} body={t.m5Body} />
               <ManualItem title={t.m6Title} body={t.m6Body} />
-
               <View style={styles.fbDivider} />
               <Text style={styles.fbTitle}>{t.feedbackTitle}</Text>
               <TextInput
@@ -397,7 +401,6 @@ export default function HomeScreen() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.paper, padding: 24 },
   screen: { flex: 1, backgroundColor: C.paper },
@@ -453,9 +456,9 @@ const styles = StyleSheet.create({
   cancel: { color: C.soft, fontSize: 15 },
   saveBtn: { backgroundColor: C.accent, paddingVertical: 9, paddingHorizontal: 18, borderRadius: 10 },
   saveBtnText: { color: "#fff", fontWeight: "700" },
-  // 매뉴얼 모달
   manualOverlay: { flex: 1, backgroundColor: "rgba(34,30,26,0.45)", justifyContent: "flex-end" },
-  manualSheet: { backgroundColor: C.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 20, paddingTop: 20, maxHeight: "90%" },  manualHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  manualSheet: { backgroundColor: C.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 20, paddingTop: 20, maxHeight: "90%" },
+  manualHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   closeX: { fontSize: 18, color: C.soft },
   mItem: { marginBottom: 16 },
   mItemTitle: { fontSize: 15, fontWeight: "700", color: C.ink, marginBottom: 4 },
