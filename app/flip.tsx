@@ -11,7 +11,7 @@ import { t } from "../lib/i18n";
 
 
 const { width } = Dimensions.get("window");
-const C = { ink: "#211D1A", paper: "#FBF6EC", back: "#2A2622", accent: "#D14528" };
+const C = { ink: "#211D1A", paper: "#FBF6EC", back: "#FBF6EC", accent: "#D14528" };
 const STEP = 10;       // 한 틱에 스크롤할 픽셀 (속도)
 const TICK = 16;       // ms
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -141,8 +141,8 @@ useEffect(() => {
   }
 
   const card = cards[idx];
-  const arrowBg = flipped ? "rgba(255,255,255,0.16)" : "rgba(34,30,26,0.10)";
-  const arrowColor = flipped ? C.paper : C.ink;
+  const arrowBg = "rgba(34,30,26,0.10)";
+  const arrowColor = C.ink;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -170,7 +170,7 @@ useEffect(() => {
               </Animated.View>
 
               <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
-                <Text style={[styles.lbl, { color: "rgba(255,255,255,0.5)" }]}>BACK</Text>
+                <Text style={styles.lbl}>BACK</Text>
                 <ScrollView
                   ref={backRef} scrollEnabled={false} scrollEventThrottle={16}
                   showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}
@@ -178,7 +178,7 @@ useEffect(() => {
                   onLayout={(e) => { m.current.b.layout = e.nativeEvent.layout.height; refreshArrows(); }}
                   onContentSizeChange={(_w, h) => { m.current.b.content = h; refreshArrows(); }}
                 >
-                  <Text style={[styles.cardText, { color: C.paper }]}>{card.back || "—"}</Text>
+                  <Text style={styles.cardText}>{card.back || "—"}</Text>
                 </ScrollView>
               </Animated.View>
             </View>
